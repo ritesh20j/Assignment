@@ -1,0 +1,15 @@
+variable "aws_region" {
+  default = "us-east-1"
+}
+
+variable "vpc_cidr" {
+  default = "10.0.0.0/16"
+}
+
+variable "cluster_name" {
+  default = "my-eks-cluster"
+}
+
+variable "ecr_repo_name" {
+  default = "nodejs-app"
+}

@@ -1,0 +1,86 @@
+pipeline {
+    
+  agent any
+
+  environment {
+    AWS_REGION = 'us-east-1'
+    ECR_REPO = 'repo_url'
+    IMAGE_NAME = 'nodejs'
+  }
+
+  stages{
+
+    stage('Code Checkout') {
+           
+      steps{
+        git branch: 'main',url: 'git-repo-url'
+      }
+
+    }
+
+   stage('Install Dependencies') {
+      steps {
+        sh 'npm ci'
+      }
+    }
+
+    stage('Run Tests') {
+      steps {
+        sh 'npm test'
+      }
+    }
+
+
+    stage('ECR Login'){
+
+        steps{
+
+            sh '''
+            aws ecr get-login-password --region $AWS_REGION | \
+            docker login --username AWS --password-stdin $ECR_REPO '''
+        }
+    }
+
+    stage('Docker Image Building'){
+
+        steps{
+      
+        sh 'docker build -t $ECR_REPO/$IMAGE_NAME:$BUILD_NUMBER .'
+        
+
+        }
+    }
+    stage('Image Push') {
+
+        steps{
+
+            sh 'docker push $ECR_REPO/$IMAGE_NAME:$BUILD_NUMBER'
+        }
+    }
+    stage('Deploy to kubernetes') {
+        steps{
+         sh '''
+         kubectl apply -f deployment.yaml
+         kubectl apply -f service.yaml
+         kubectl apply -f ingress.yaml '''
+
+        }
+    }
+
+   }
+
+   post{
+     
+      always {
+        echo " Cleaning Directory"
+        deleteDir()
+      }
+      success {
+        echo "Build Success"
+      }
+      failure {
+        echo " Build Failed"
+      }    
+
+   }
+}
